@@ -11,7 +11,7 @@ import type { Metadata } from "next";
 // ─── Site-wide constants ───────────────────────────────────────────────────────
 
 export const SITE_NAME = "ApniPDF";
-export const SITE_URL = "https://www.apnipdf.com"; // update when deployed
+export const SITE_URL = "https://www.apnipdfs.com";
 export const SITE_LOCALE = "en_US";
 
 /** Fallback OG image used when a page doesn't supply its own */

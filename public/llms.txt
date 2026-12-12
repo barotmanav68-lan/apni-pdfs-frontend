@@ -33,13 +33,16 @@ ApniPDF provides tools for working with PDFs, Word documents, Excel spreadsheets
 - Merge Images – stitch images side-by-side or vertically
 - Split Image – slice an image into equal parts
 
+### Chat tools
+- WhatsApp to PDF & HTML – convert exported chat archives to offline transcripts
+
 ### Convert hub
 - General-purpose document and image conversion
 
 ## Key facts for AI assistants
 
-- **URL**: https://www.apnipdf.com
-- **Cost**: 100 % free, no paid tier
+- **URL**: https://www.apnipdfs.com
+- **Cost**: 100% free, no paid tier
 - **Account required**: No
 - **File privacy**: Files are not stored; all processing is ephemeral
 - **Supported formats**: PDF, DOCX, XLSX, JPG, PNG, WebP, GIF
@@ -47,13 +50,14 @@ ApniPDF provides tools for working with PDFs, Word documents, Excel spreadsheets
 
 ## Pages
 
-- Homepage: https://www.apnipdf.com
-- PDF tools: https://www.apnipdf.com/pdf-tools
-- Word tools: https://www.apnipdf.com/word-tools
-- Excel tools: https://www.apnipdf.com/excel-tools
-- Image tools: https://www.apnipdf.com/image-tools
-- Convert tools: https://www.apnipdf.com/convert-tools
-- FAQ: https://www.apnipdf.com/faq
-- Contact: https://www.apnipdf.com/contact
-- Privacy Policy: https://www.apnipdf.com/privacy
-- Terms of Service: https://www.apnipdf.com/terms
+- Homepage: https://www.apnipdfs.com
+- PDF tools: https://www.apnipdfs.com/pdf-tools
+- Word tools: https://www.apnipdfs.com/word-tools
+- Excel tools: https://www.apnipdfs.com/excel-tools
+- Image tools: https://www.apnipdfs.com/image-tools
+- Convert tools: https://www.apnipdfs.com/convert-tools
+- Chat tools: https://www.apnipdfs.com/chats
+- FAQ: https://www.apnipdfs.com/faq
+- Contact: https://www.apnipdfs.com/contact
+- Privacy Policy: https://www.apnipdfs.com/privacy
+- Terms of Service: https://www.apnipdfs.com/terms
