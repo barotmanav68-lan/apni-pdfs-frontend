@@ -11,7 +11,7 @@ import { JsonLd, buildFaqSchema } from "@/lib/jsonld";
 export const metadata: Metadata = buildMetadata({
   title: "Free Online PDF, Word, Excel & Image Tools",
   description:
-    "ApniPDF is your 100% free online document suite. Merge, split, compress, convert and edit PDFs, Word files, Excel spreadsheets and images — no signup, no watermarks, fully private.",
+    "ApniPDF offers 100% free online tools to merge, split, convert and edit PDFs, Word, Excel and images. No signup, no watermarks, fully private.",
   canonical: "/",
 });
 

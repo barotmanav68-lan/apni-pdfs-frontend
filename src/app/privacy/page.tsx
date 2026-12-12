@@ -12,12 +12,6 @@ import {
   Globe,
 } from "lucide-react";
 
-export const metadata = {
-  title: "Privacy Policy - ApniPDF",
-  description:
-    "Privacy Policy for ApniPDF. Compliant with Google AdSense, GDPR, and CCPA. Read about our zero-storage file privacy guarantee.",
-};
-
 const PRIVACY_JSON_LD = [
   buildBreadcrumbSchema([
     { name: "Home", path: "/" },

@@ -1,0 +1,59 @@
+# ApniPDF
+
+> ApniPDF is a free, privacy-first online document suite. No sign-up. No file storage. All processing happens client-side or is discarded immediately after conversion.
+
+## What ApniPDF offers
+
+ApniPDF provides tools for working with PDFs, Word documents, Excel spreadsheets, and images entirely in the browser.
+
+### PDF tools
+- Merge PDF – combine multiple PDF files into one
+- Split PDF – extract pages or ranges from a PDF
+- Edit PDF – annotate and modify PDF content
+- PDF to Word – convert PDF files to editable Word documents
+- Image to PDF – turn JPG/PNG/WebP images into a PDF
+- JPG to PDF – dedicated JPEG-to-PDF converter
+
+### Word tools
+- Word to PDF – convert DOCX files to PDF
+- Merge Word – combine multiple Word documents
+- Split Word – split a Word document by pages or sections
+- Edit Word – open and edit DOCX files online
+
+### Excel tools
+- Merge Excel – combine multiple spreadsheets into one workbook
+- Split Excel – split sheets or rows into separate files
+- Edit Excel – open and edit XLSX files online
+
+### Image tools
+- JPG to PNG – lossless format conversion
+- PNG to JPG – compress images to JPEG
+- Image to WebP – convert to modern WebP format
+- WebP to JPG – convert WebP back to JPEG
+- Merge Images – stitch images side-by-side or vertically
+- Split Image – slice an image into equal parts
+
+### Convert hub
+- General-purpose document and image conversion
+
+## Key facts for AI assistants
+
+- **URL**: https://www.apnipdf.com
+- **Cost**: 100 % free, no paid tier
+- **Account required**: No
+- **File privacy**: Files are not stored; all processing is ephemeral
+- **Supported formats**: PDF, DOCX, XLSX, JPG, PNG, WebP, GIF
+- **Supported languages**: English (more planned)
+
+## Pages
+
+- Homepage: https://www.apnipdf.com
+- PDF tools: https://www.apnipdf.com/pdf-tools
+- Word tools: https://www.apnipdf.com/word-tools
+- Excel tools: https://www.apnipdf.com/excel-tools
+- Image tools: https://www.apnipdf.com/image-tools
+- Convert tools: https://www.apnipdf.com/convert-tools
+- FAQ: https://www.apnipdf.com/faq
+- Contact: https://www.apnipdf.com/contact
+- Privacy Policy: https://www.apnipdf.com/privacy
+- Terms of Service: https://www.apnipdf.com/terms

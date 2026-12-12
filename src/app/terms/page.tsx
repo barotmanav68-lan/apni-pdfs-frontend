@@ -12,12 +12,6 @@ import {
   CheckCircle2,
 } from "lucide-react";
 
-export const metadata = {
-  title: "Terms of Service - ApniPDF",
-  description:
-    "Terms of Service and User Guidelines for ApniPDF. Read about acceptable use, intellectual property, file backups, and limitations of liability.",
-};
-
 const TERMS_JSON_LD = [
   buildBreadcrumbSchema([
     { name: "Home", path: "/" },

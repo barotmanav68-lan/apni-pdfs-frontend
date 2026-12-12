@@ -8,7 +8,7 @@ import { JsonLd, buildBreadcrumbSchema, buildFaqSchema } from "@/lib/jsonld";
 export const metadata: Metadata = buildMetadata({
   title: "FAQ – Frequently Asked Questions",
   description:
-    "Find answers to common questions about ApniPDF tools, security, file limits, free usage, and supported formats for PDF, Word, Excel, and images.",
+    "Answers to common questions about ApniPDF tools, file limits, security, free usage and supported formats for PDF, Word, Excel and images.",
   canonical: "/faq",
   keywords: ["faq", "help", "apnipdf questions", "file size limit", "supported formats"],
 });
@@ -42,6 +42,9 @@ export default function FaqPage() {
           </nav>
         </div>
       </div>
+
+      {/* Page H1 for SEO */}
+      <h1 className="sr-only">Frequently Asked Questions – ApniPDF</h1>
 
       {/* Main FAQ Accordion Section */}
       <FaqSection />
