@@ -566,9 +566,9 @@ export default function EditImagePage() {
 
                 {/* ── Transform section ── */}
                 <div className="px-5 py-4 border-b border-gray-100">
-                  <h3 className="text-[11px] font-black uppercase tracking-widest text-gray-400 mb-3">
+                  <p className="text-[11px] font-black uppercase tracking-widest text-gray-400 mb-3">
                     Transform
-                  </h3>
+                  </p>
                   <div className="grid grid-cols-2 gap-2">
                     {/* Rotate left */}
                     <button
@@ -629,9 +629,9 @@ export default function EditImagePage() {
 
                 {/* ── Adjustments section ── */}
                 <div className="px-5 py-4 border-b border-gray-100 space-y-4 flex-1">
-                  <h3 className="text-[11px] font-black uppercase tracking-widest text-gray-400">
+                  <p className="text-[11px] font-black uppercase tracking-widest text-gray-400">
                     Adjustments
-                  </h3>
+                  </p>
 
                   {/* Brightness */}
                   <div>
@@ -710,9 +710,9 @@ export default function EditImagePage() {
 
                   {/* Grayscale toggle */}
                   <div>
-                    <h4 className="text-[11px] font-black uppercase tracking-widest text-gray-400 mb-2">
+                    <p className="text-[11px] font-black uppercase tracking-widest text-gray-400 mb-2">
                       Filters
-                    </h4>
+                    </p>
 
                     {/* Blur */}
                     <div className="mb-3">

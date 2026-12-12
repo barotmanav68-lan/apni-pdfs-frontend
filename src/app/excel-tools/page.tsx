@@ -304,7 +304,7 @@ export default function ExcelToolsPage() {
         ) : (
           <div className="text-center py-16 bg-white rounded-2xl border border-gray-200 p-8 max-w-lg mx-auto shadow-2xs">
             <FileText className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-            <h3 className="text-base font-bold text-gray-800">No Excel tools found</h3>
+            <p className="text-base font-bold text-gray-800">No Excel tools found</p>
             <p className="text-xs text-gray-500 mt-1">
               Try searching with another term like &quot;pdf&quot; or &quot;csv&quot;.
             </p>

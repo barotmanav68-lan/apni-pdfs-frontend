@@ -408,7 +408,7 @@ export default function ConvertToolsPage() {
               <div className="w-12 h-12 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3">
                 <Search className="w-6 h-6" />
               </div>
-              <h3 className="text-base font-bold text-gray-900 mb-1">No converters found</h3>
+              <p className="text-base font-bold text-gray-900 mb-1">No converters found</p>
               <p className="text-xs text-gray-500 mb-4">
                 We couldn&apos;t find any tool matching &ldquo;{searchQuery}&rdquo;. Try another keyword or browse all converters.
               </p>
@@ -474,7 +474,7 @@ export default function ConvertToolsPage() {
           {/* Quick links banner */}
           <div className="mt-12 p-6 rounded-xl bg-gradient-to-r from-indigo-50 to-white border border-indigo-100 flex flex-col sm:flex-row items-center justify-between gap-4 max-w-4xl mx-auto">
             <div>
-              <h3 className="text-sm font-bold text-gray-900">Looking for dedicated format suites?</h3>
+              <p className="text-sm font-bold text-gray-900">Looking for dedicated format suites?</p>
               <p className="text-xs text-gray-600 mt-0.5">Explore our specialized tool hubs for PDF, Word, Excel, and Images.</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
