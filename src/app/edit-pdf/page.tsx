@@ -684,10 +684,30 @@ export default function EditPdfPage() {
 
       try {
         const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-        pdfjs.GlobalWorkerOptions.workerSrc = "/api/pdf-worker";
+
+        // Verify /pdf-worker returns real JS (avoids poisoning PDFWorker cache if proxy intercepts it)
+        let workerReady = false;
+        try {
+          const probe = await fetch("/pdf-worker", { method: "HEAD" });
+          const ctype = probe.headers.get("content-type") || "";
+          if (probe.ok && ctype.includes("javascript")) {
+            pdfjs.GlobalWorkerOptions.workerSrc = "/pdf-worker";
+            workerReady = true;
+          }
+        } catch {
+          // fall back to inline bundled worker below
+        }
+
+        if (!workerReady) {
+          const workerModule = await import("pdfjs-dist/legacy/build/pdf.worker.min.mjs");
+          (globalThis as any).pdfjsWorker = workerModule;
+          // Minimal self-closing blob URL avoids 400/404 network errors and cleanly triggers #mainThreadWorkerMessageHandler
+          const noopBlob = new Blob(["self.close();"], { type: "application/javascript" });
+          pdfjs.GlobalWorkerOptions.workerSrc = URL.createObjectURL(noopBlob);
+        }
 
         const buffer = await file.arrayBuffer();
-        const loadingTask = pdfjs.getDocument({ data: buffer });
+        const loadingTask = pdfjs.getDocument({ data: new Uint8Array(buffer.slice(0)) });
         const doc = await loadingTask.promise;
         pdfDocRef.current = doc;
         setTotalPages(doc.numPages || 1);
@@ -1067,6 +1087,61 @@ export default function EditPdfPage() {
     }
   };
 
+  const handleLoadSamplePdf = async () => {
+    try {
+      const { PDFDocument, rgb, StandardFonts } = await import("pdf-lib");
+      const doc = await PDFDocument.create();
+      const page = doc.addPage([595, 842]);
+      const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+      const regular = await doc.embedFont(StandardFonts.Helvetica);
+
+      page.drawText("ApniPDF Sample Agreement", {
+        x: 56,
+        y: 760,
+        size: 24,
+        font: bold,
+        color: rgb(0.43, 0.24, 0.18),
+      });
+      page.drawText("Invoice #INV-2026-041   |   Date: December 31, 2026", {
+        x: 56,
+        y: 724,
+        size: 12,
+        font: regular,
+        color: rgb(0.35, 0.38, 0.42),
+      });
+      page.drawText("Client Name: Acme Technologies Pvt. Ltd.", {
+        x: 56,
+        y: 680,
+        size: 14,
+        font: bold,
+        color: rgb(0.12, 0.16, 0.22),
+      });
+      page.drawText("Click any text line with Edit Text to modify it directly in place.", {
+        x: 56,
+        y: 648,
+        size: 12,
+        font: regular,
+        color: rgb(0.2, 0.24, 0.3),
+      });
+      page.drawText("Total Amount Due: $1,250.00", {
+        x: 56,
+        y: 604,
+        size: 15,
+        font: bold,
+        color: rgb(0.18, 0.5, 0.09),
+      });
+
+      const bytes = await doc.save();
+      const sampleFile = new File([new Uint8Array(bytes)], "Sample_Document.pdf", {
+        type: "application/pdf",
+      });
+      await handleFilesSelected([sampleFile]);
+    } catch (err) {
+      console.error("Failed to create sample PDF:", err);
+      setErrorMessage("Could not generate sample PDF. Please upload a PDF file directly.");
+    }
+  };
+
   const isEditorActive = Boolean(activeFile);
   const currentAnnotations = annotations.filter((a) => a.page === currentPage);
 
@@ -1142,6 +1217,16 @@ export default function EditPdfPage() {
             multiple={false}
             onFilesSelected={handleFilesSelected}
           />
+          <div className="mt-4 flex justify-center">
+            <button
+              type="button"
+              onClick={handleLoadSamplePdf}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-[#eddcd8] text-xs font-bold text-[#6e3c2e] hover:bg-[#fbf5f3] shadow-2xs transition-colors cursor-pointer"
+            >
+              <FileText className="w-3.5 h-3.5 text-[#2e8016]" />
+              <span>No PDF handy? Try with a Sample PDF</span>
+            </button>
+          </div>
         </section>
       )}
 
