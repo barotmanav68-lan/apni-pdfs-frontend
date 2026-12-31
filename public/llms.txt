@@ -1,63 +1,49 @@
 # ApniPDF
 
-> ApniPDF is a free, privacy-first online document suite. No sign-up. No file storage. All processing happens client-side or is discarded immediately after conversion.
+> ApniPDF is a 100% free online document suite for PDF, Word, Excel, Image, and Chat archive workflows — no signup, no watermarks, and a strict Zero-Storage Guarantee.
 
-## What ApniPDF offers
+## Core Principles
+- **100% Free & Accessible**: No account registration, no paywalls, and no watermarks.
+- **Zero-Storage Guarantee**: Files are processed ephemerally and never stored permanently on servers.
+- **All-in-One Workspace**: Unified tools for PDFs, Word (.doc/.docx), Excel (.xls/.xlsx/.csv), images (JPG, PNG, WebP), and WhatsApp chat archives.
 
-ApniPDF provides tools for working with PDFs, Word documents, Excel spreadsheets, and images entirely in the browser.
+## PDF Tools
+- [Edit PDF](https://www.apnipdf.com/edit-pdf): Add text, custom fonts, image stamps, highlights, and shapes directly onto PDF pages.
+- [Merge PDF](https://www.apnipdf.com/merge-pdf): Combine multiple PDF documents into a single ordered PDF file.
+- [Split PDF](https://www.apnipdf.com/split-pdf): Extract specific pages or split a PDF into individual documents.
+- [PDF to Word](https://www.apnipdf.com/pdf-to-word): Convert PDF files into editable Microsoft Word (.docx) documents.
+- [All PDF Tools](https://www.apnipdf.com/pdf-tools): Complete directory of PDF utilities.
 
-### PDF tools
-- Merge PDF – combine multiple PDF files into one
-- Split PDF – extract pages or ranges from a PDF
-- Edit PDF – annotate and modify PDF content
-- PDF to Word – convert PDF files to editable Word documents
-- Image to PDF – turn JPG/PNG/WebP images into a PDF
-- JPG to PDF – dedicated JPEG-to-PDF converter
+## Word Tools
+- [Edit Word](https://www.apnipdf.com/edit-word): Edit DOC, DOCX, and RTF documents in the browser with rich formatting and DOCX export.
+- [Merge Word](https://www.apnipdf.com/merge-word): Combine multiple Word documents into one DOCX file.
+- [Split Word](https://www.apnipdf.com/split-word): Split Word documents into separate sections or files.
+- [Word to PDF](https://www.apnipdf.com/word-to-pdf): Convert Word DOC and DOCX files into standardized PDF documents.
+- [All Word Tools](https://www.apnipdf.com/word-tools): Complete directory of Word utilities.
 
-### Word tools
-- Word to PDF – convert DOCX files to PDF
-- Merge Word – combine multiple Word documents
-- Split Word – split a Word document by pages or sections
-- Edit Word – open and edit DOCX files online
+## Excel & Spreadsheet Tools
+- [Edit Spreadsheet](https://www.apnipdf.com/excel): View, edit, and export Excel spreadsheets online.
+- [Merge Sheets](https://www.apnipdf.com/merge-excel): Combine multiple Excel workbooks into one file.
+- [Split Sheets](https://www.apnipdf.com/split-excel): Separate Excel workbook sheets into individual files.
+- [All Excel Tools](https://www.apnipdf.com/excel-tools): Complete directory of spreadsheet utilities.
 
-### Excel tools
-- Merge Excel – combine multiple spreadsheets into one workbook
-- Split Excel – split sheets or rows into separate files
-- Edit Excel – open and edit XLSX files online
+## Image Tools
+- [Edit Image](https://www.apnipdf.com/image): Crop, rotate, and apply filters to images in the browser.
+- [Image to PDF](https://www.apnipdf.com/image-to-pdf): Convert JPG, PNG, and WebP images into a single PDF document.
+- [Merge Images](https://www.apnipdf.com/merge-images): Combine multiple images into one layout.
+- [Split Image](https://www.apnipdf.com/split-image): Split images into slices or halves.
+- [JPG to PNG](https://www.apnipdf.com/jpg-to-png): Convert JPG images to PNG format.
+- [PNG to JPG](https://www.apnipdf.com/png-to-jpg): Convert PNG images to JPG format.
+- [Image to WebP](https://www.apnipdf.com/image-to-webp): Convert images to modern WebP format.
+- [WebP to JPG](https://www.apnipdf.com/webp-to-jpg): Convert WebP images to JPG format.
+- [All Image Tools](https://www.apnipdf.com/image-tools): Complete directory of image utilities.
 
-### Image tools
-- JPG to PNG – lossless format conversion
-- PNG to JPG – compress images to JPEG
-- Image to WebP – convert to modern WebP format
-- WebP to JPG – convert WebP back to JPEG
-- Merge Images – stitch images side-by-side or vertically
-- Split Image – slice an image into equal parts
+## Chat & Conversion Tools
+- [WhatsApp to PDF](https://www.apnipdf.com/chats): Convert exported WhatsApp chat `.zip` or `.txt` archives into clean PDF or HTML transcripts with date filtering.
+- [Convert Tools](https://www.apnipdf.com/convert-tools): Hub for cross-format document and image conversions.
 
-### Chat tools
-- WhatsApp to PDF & HTML – convert exported chat archives to offline transcripts
-
-### Convert hub
-- General-purpose document and image conversion
-
-## Key facts for AI assistants
-
-- **URL**: https://www.apnipdfs.com
-- **Cost**: 100% free, no paid tier
-- **Account required**: No
-- **File privacy**: Files are not stored; all processing is ephemeral
-- **Supported formats**: PDF, DOCX, XLSX, JPG, PNG, WebP, GIF
-- **Supported languages**: English (more planned)
-
-## Pages
-
-- Homepage: https://www.apnipdfs.com
-- PDF tools: https://www.apnipdfs.com/pdf-tools
-- Word tools: https://www.apnipdfs.com/word-tools
-- Excel tools: https://www.apnipdfs.com/excel-tools
-- Image tools: https://www.apnipdfs.com/image-tools
-- Convert tools: https://www.apnipdfs.com/convert-tools
-- Chat tools: https://www.apnipdfs.com/chats
-- FAQ: https://www.apnipdfs.com/faq
-- Contact: https://www.apnipdfs.com/contact
-- Privacy Policy: https://www.apnipdfs.com/privacy
-- Terms of Service: https://www.apnipdfs.com/terms
+## Company & Legal
+- [FAQ](https://www.apnipdf.com/faq): Frequently asked questions about security, formats, and usage.
+- [Privacy Policy](https://www.apnipdf.com/privacy): Details on zero-storage processing and user privacy.
+- [Terms of Service](https://www.apnipdf.com/terms): Usage terms and guidelines.
+- [Contact Support](https://www.apnipdf.com/contact): Reach the ApniPDF team.

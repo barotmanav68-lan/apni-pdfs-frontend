@@ -1,7 +1,14 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useEditor, EditorContent } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import TiptapUnderline from "@tiptap/extension-underline";
+import TextAlign from "@tiptap/extension-text-align";
+import { TextStyle, FontSize } from "@tiptap/extension-text-style";
+import Color from "@tiptap/extension-color";
+import Placeholder from "@tiptap/extension-placeholder";
 import FileDropzone from "@/components/common/FileDropzone";
 import ToolCard from "@/components/common/ToolCard";
 import { wordService, httpService } from "@/services";
@@ -39,6 +46,8 @@ import {
   HelpCircle,
   ArrowRight,
   RotateCcw,
+  Undo,
+  Redo,
 } from "lucide-react";
 
 const PALETTE_COLORS = [
@@ -202,34 +211,111 @@ function extractDocTextFromBuffer(buffer: ArrayBuffer): string {
   return paragraphs.join("\n\n");
 }
 
+function textToHtmlParagraphs(text: string): string {
+  const esc = (s: string) =>
+    s
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  const blocks = text
+    .split(/\n{2,}/)
+    .map((b) => b.trim())
+    .filter(Boolean);
+  if (blocks.length === 0) return "<p></p>";
+  return blocks
+    .map((b) => `<p>${esc(b).replace(/\n/g, "<br />")}</p>`)
+    .join("");
+}
+
+function sanitizeImportedHtml(html: string): string {
+  if (typeof window === "undefined") return html;
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  doc.querySelectorAll("script, style, iframe, object, embed").forEach((el) => el.remove());
+  return doc.body.innerHTML || "<p></p>";
+}
+
 export default function EditWordPage() {
   const [activeFile, setActiveFile] = useState<File | null>(null);
 
-  // Formatting state
-  const [isBold, setIsBold] = useState(false);
-  const [isItalic, setIsItalic] = useState(false);
-  const [isUnderline, setIsUnderline] = useState(false);
-  const [isStrikethrough, setIsStrikethrough] = useState(false);
-  const [alignment, setAlignment] = useState<"left" | "center" | "right" | "justify">("left");
+  // Ribbon UI state (synced with Tiptap selection)
+  const [, setSelectionTick] = useState(0);
   const [activeColor, setActiveColor] = useState<string>("#1f2937");
   const [fontSize, setFontSize] = useState<number>(14);
-  const [headingStyle, setHeadingStyle] = useState<string>("normal");
 
   // Document Content state
   const [docTitle, setDocTitle] = useState("");
   const [docSubtitle, setDocSubtitle] = useState("");
-  const [docBody, setDocBody] = useState("");
+  const [plainBodyText, setPlainBodyText] = useState("");
   const [isLegacyDoc, setIsLegacyDoc] = useState(false);
   const [isLoadingDocument, setIsLoadingDocument] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [isExporting, setIsExporting] = useState(false);
   const [showSuccessToast, setShowSuccessToast] = useState(false);
+  const updateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const editor = useEditor({
+    immediatelyRender: false,
+    extensions: [
+      StarterKit.configure({
+        heading: { levels: [1, 2, 3] },
+      }),
+      TiptapUnderline,
+      TextStyle,
+      FontSize,
+      Color,
+      TextAlign.configure({
+        types: ["heading", "paragraph"],
+      }),
+      Placeholder.configure({
+        placeholder: "Start typing your document text here...",
+      }),
+    ],
+    content: "<p></p>",
+    editorProps: {
+      attributes: {
+        class:
+          "min-h-[460px] sm:min-h-[600px] w-full outline-none text-gray-800 text-base sm:text-[15px] leading-relaxed font-sans " +
+          "[&_h1]:text-2xl [&_h1]:font-black [&_h1]:text-gray-900 [&_h1]:mt-4 [&_h1]:mb-2 " +
+          "[&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-gray-900 [&_h2]:mt-3 [&_h2]:mb-2 " +
+          "[&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-gray-800 [&_h3]:mt-2 [&_h3]:mb-1 " +
+          "[&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:my-2 " +
+          "[&_blockquote]:border-l-4 [&_blockquote]:border-blue-300 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-gray-600 " +
+          "[&_.is-editor-empty:first-child::before]:content-[attr(data-placeholder)] [&_.is-editor-empty:first-child::before]:text-gray-400 [&_.is-editor-empty:first-child::before]:float-left [&_.is-editor-empty:first-child::before]:pointer-events-none [&_.is-editor-empty:first-child::before]:h-0",
+      },
+    },
+    onUpdate: ({ editor: ed }) => {
+      if (updateTimerRef.current) clearTimeout(updateTimerRef.current);
+      updateTimerRef.current = setTimeout(() => {
+        setPlainBodyText(ed.getText());
+      }, 180);
+    },
+    onSelectionUpdate: () => {
+      setSelectionTick((t) => t + 1);
+    },
+  });
+
+  useEffect(() => {
+    return () => {
+      if (updateTimerRef.current) clearTimeout(updateTimerRef.current);
+      editor?.destroy();
+    };
+  }, [editor]);
 
   // Statistics
-  const wordCount = (docBody.trim() ? docBody.trim().split(/\s+/).length : 0) + (docTitle.trim() ? docTitle.trim().split(/\s+/).length : 0);
-  const charCount = docBody.length + docTitle.length + docSubtitle.length;
+  const wordCount =
+    (plainBodyText.trim() ? plainBodyText.trim().split(/\s+/).length : 0) +
+    (docTitle.trim() ? docTitle.trim().split(/\s+/).length : 0);
+  const charCount = plainBodyText.length + docTitle.length + docSubtitle.length;
   const readingTimeMinutes = Math.max(1, Math.ceil(wordCount / 200));
+
+  const currentHeadingStyle = editor?.isActive("heading", { level: 1 })
+    ? "h1"
+    : editor?.isActive("heading", { level: 2 })
+    ? "h2"
+    : editor?.isActive("heading", { level: 3 })
+    ? "h3"
+    : "normal";
 
   const handleFilesSelected = async (files: File[]) => {
     if (files.length > 0) {
@@ -237,10 +323,12 @@ export default function EditWordPage() {
       setActiveFile(file);
       setDocTitle(file.name.replace(/\.[^/.]+$/, ""));
       setDocSubtitle("");
-      setDocBody("");
+      setPlainBodyText("");
+      editor?.commands.setContent("<p></p>");
       setIsLoadingDocument(true);
       setErrorMessage(null);
 
+      let extractedHtml = "";
       let extractedText = "";
       let legacyDetected = file.name.toLowerCase().endsWith(".doc");
 
@@ -251,11 +339,14 @@ export default function EditWordPage() {
           if (res.is_legacy_doc) {
             legacyDetected = true;
           }
+          if (res.html && res.html.trim().length > 0) {
+            extractedHtml = sanitizeImportedHtml(res.html);
+          }
           if (res.text && res.text.trim().length > 0) {
             extractedText = res.text;
-          } else if (res.html) {
+          } else if (extractedHtml) {
             const temp = document.createElement("div");
-            temp.innerHTML = res.html;
+            temp.innerHTML = extractedHtml;
             extractedText = temp.textContent || temp.innerText || "";
           }
         }
@@ -313,11 +404,31 @@ export default function EditWordPage() {
         }
       }
 
-      const hasText = Boolean(extractedText && extractedText.trim().length > 0);
-      setDocBody(extractedText || "");
-      setIsLegacyDoc(legacyDetected && hasText);
+      const titleText = file.name.replace(/\.[^/.]+$/, "");
+      const escapedTitle = titleText
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+      const titleHeadingHtml = `<h1>${escapedTitle}</h1>`;
 
-      if (!hasText) {
+      const hasHtml = Boolean(extractedHtml && extractedHtml.trim().length > 0);
+      const hasText = Boolean(extractedText && extractedText.trim().length > 0);
+
+      if (hasHtml) {
+        const startsWithHeading = /^\s*<h1[\s>]/i.test(extractedHtml);
+        editor?.commands.setContent(startsWithHeading ? extractedHtml : `${titleHeadingHtml}${extractedHtml}`);
+        setPlainBodyText(editor?.getText() || extractedText || titleText);
+      } else if (hasText) {
+        editor?.commands.setContent(`${titleHeadingHtml}${textToHtmlParagraphs(extractedText)}`);
+        setPlainBodyText(`${titleText} ${extractedText}`);
+      } else {
+        editor?.commands.setContent(`${titleHeadingHtml}<p></p>`);
+        setPlainBodyText(titleText);
+      }
+
+      setIsLegacyDoc(legacyDetected && (hasText || hasHtml));
+
+      if (!hasText && !hasHtml) {
         setErrorMessage(
           "Notice: Could not parse text automatically from this file. You can start typing or paste your content directly, or upload a modern .docx file."
         );
@@ -332,15 +443,7 @@ export default function EditWordPage() {
     setIsExporting(true);
     setErrorMessage(null);
     try {
-      // Build clean HTML content from title, subtitle and body paragraphs
-      const paragraphs = docBody
-        .split("\n\n")
-        .map((p) => p.trim())
-        .filter(Boolean)
-        .map((p) => `<p>${p.replace(/\n/g, "<br/>")}</p>`)
-        .join("");
-
-      const htmlContent = `<h1>${docTitle || "Document"}</h1>${docSubtitle ? `<p><em>${docSubtitle}</em></p>` : ""}${paragraphs || "<p></p>"}`;
+      const htmlContent = editor?.getHTML() || "<p></p>";
 
       const blob = await wordService.convertToDocx({
         file: activeFile || undefined,
@@ -364,7 +467,8 @@ export default function EditWordPage() {
     setActiveFile(null);
     setDocTitle("");
     setDocSubtitle("");
-    setDocBody("");
+    setPlainBodyText("");
+    editor?.commands.setContent("<p></p>");
     setIsLegacyDoc(false);
     setErrorMessage(null);
   };
@@ -439,9 +543,9 @@ export default function EditWordPage() {
 
       {/* INTERACTIVE IN-BROWSER WORD EDITOR STUDIO */}
       {isEditorActive && (
-        <section className="container mx-auto px-4 sm:px-6 lg:px-8 mb-16 max-w-5xl">
-          {/* Top Word Ribbon Toolbar */}
-          <div className="bg-white rounded-t-2xl border border-gray-200 border-b-0 shadow-sm p-3 sm:p-4">
+        <section className="container mx-auto px-2 sm:px-6 lg:px-8 mb-16 max-w-5xl">
+          {/* Top Word Ribbon Toolbar (sticky on scroll so mobile formatting stays reachable) */}
+          <div className="sticky top-16 z-20 bg-white/95 backdrop-blur-xs rounded-t-2xl border border-gray-200 border-b-0 shadow-sm p-2.5 sm:p-4 max-w-full overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3">
               {/* Document metadata info */}
               <div className="flex items-center gap-2.5">
@@ -460,6 +564,29 @@ export default function EditWordPage() {
 
               {/* Action Buttons */}
               <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1 border-r border-gray-200 pr-2">
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => editor?.chain().focus().undo().run()}
+                    disabled={!editor?.can().undo()}
+                    className="p-1.5 rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-100 disabled:opacity-40 transition-colors cursor-pointer"
+                    title="Undo (Ctrl+Z)"
+                  >
+                    <Undo className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => editor?.chain().focus().redo().run()}
+                    disabled={!editor?.can().redo()}
+                    className="p-1.5 rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-100 disabled:opacity-40 transition-colors cursor-pointer"
+                    title="Redo (Ctrl+Y)"
+                  >
+                    <Redo className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
                 <button
                   type="button"
                   onClick={resetEditor}
@@ -475,7 +602,8 @@ export default function EditWordPage() {
                   onClick={() => {
                     setDocTitle("Untitled Document");
                     setDocSubtitle("");
-                    setDocBody("");
+                    setPlainBodyText("");
+                    editor?.commands.setContent("<p></p>");
                   }}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
                   title="Reset document text"
@@ -505,14 +633,21 @@ export default function EditWordPage() {
               </div>
             </div>
 
-            {/* Word Formatting Ribbon */}
-            <div className="mt-4 pt-3 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3">
+            {/* Word Formatting Ribbon (smooth single-row horizontal swipe on mobile, wraps cleanly on desktop) */}
+            <div className="mt-3 pt-2.5 border-t border-gray-100 flex flex-nowrap sm:flex-wrap items-center justify-between gap-2.5 overflow-x-auto no-scrollbar">
               {/* Text Styles & Headings */}
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-nowrap sm:flex-wrap items-center gap-2 shrink-0">
                 {/* Heading dropdown */}
                 <select
-                  value={headingStyle}
-                  onChange={(e) => setHeadingStyle(e.target.value)}
+                  value={currentHeadingStyle}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (!editor) return;
+                    if (val === "normal") editor.chain().focus().setParagraph().run();
+                    else if (val === "h1") editor.chain().focus().setHeading({ level: 1 }).run();
+                    else if (val === "h2") editor.chain().focus().setHeading({ level: 2 }).run();
+                    else if (val === "h3") editor.chain().focus().setHeading({ level: 3 }).run();
+                  }}
                   className="bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs font-bold text-gray-700 focus:outline-none"
                 >
                   <option value="normal">Normal Text</option>
@@ -524,7 +659,11 @@ export default function EditWordPage() {
                 {/* Font Size */}
                 <select
                   value={fontSize}
-                  onChange={(e) => setFontSize(Number(e.target.value))}
+                  onChange={(e) => {
+                    const sz = Number(e.target.value);
+                    setFontSize(sz);
+                    editor?.chain().focus().setFontSize(`${sz}pt`).run();
+                  }}
                   className="bg-gray-50 border border-gray-200 rounded-lg px-2 py-1.5 text-xs font-semibold text-gray-700 focus:outline-none"
                 >
                   <option value={12}>12 pt</option>
@@ -538,42 +677,46 @@ export default function EditWordPage() {
                 <div className="flex items-center bg-gray-100 p-0.5 rounded-lg">
                   <button
                     type="button"
-                    onClick={() => setIsBold(!isBold)}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => editor?.chain().focus().toggleBold().run()}
                     className={`p-1.5 rounded-md transition-all cursor-pointer ${
-                      isBold ? "bg-white text-blue-600 shadow-xs" : "text-gray-600 hover:text-gray-900"
+                      editor?.isActive("bold") ? "bg-white text-blue-600 shadow-xs" : "text-gray-600 hover:text-gray-900"
                     }`}
-                    title="Bold"
+                    title="Bold (Ctrl+B)"
                   >
                     <Bold className="w-3.5 h-3.5" />
                   </button>
 
                   <button
                     type="button"
-                    onClick={() => setIsItalic(!isItalic)}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => editor?.chain().focus().toggleItalic().run()}
                     className={`p-1.5 rounded-md transition-all cursor-pointer ${
-                      isItalic ? "bg-white text-blue-600 shadow-xs" : "text-gray-600 hover:text-gray-900"
+                      editor?.isActive("italic") ? "bg-white text-blue-600 shadow-xs" : "text-gray-600 hover:text-gray-900"
                     }`}
-                    title="Italic"
+                    title="Italic (Ctrl+I)"
                   >
                     <Italic className="w-3.5 h-3.5" />
                   </button>
 
                   <button
                     type="button"
-                    onClick={() => setIsUnderline(!isUnderline)}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => editor?.chain().focus().toggleUnderline().run()}
                     className={`p-1.5 rounded-md transition-all cursor-pointer ${
-                      isUnderline ? "bg-white text-blue-600 shadow-xs" : "text-gray-600 hover:text-gray-900"
+                      editor?.isActive("underline") ? "bg-white text-blue-600 shadow-xs" : "text-gray-600 hover:text-gray-900"
                     }`}
-                    title="Underline"
+                    title="Underline (Ctrl+U)"
                   >
                     <Underline className="w-3.5 h-3.5" />
                   </button>
 
                   <button
                     type="button"
-                    onClick={() => setIsStrikethrough(!isStrikethrough)}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => editor?.chain().focus().toggleStrike().run()}
                     className={`p-1.5 rounded-md transition-all cursor-pointer ${
-                      isStrikethrough ? "bg-white text-blue-600 shadow-xs" : "text-gray-600 hover:text-gray-900"
+                      editor?.isActive("strike") ? "bg-white text-blue-600 shadow-xs" : "text-gray-600 hover:text-gray-900"
                     }`}
                     title="Strikethrough"
                   >
@@ -585,9 +728,10 @@ export default function EditWordPage() {
                 <div className="flex items-center bg-gray-100 p-0.5 rounded-lg">
                   <button
                     type="button"
-                    onClick={() => setAlignment("left")}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => editor?.chain().focus().setTextAlign("left").run()}
                     className={`p-1.5 rounded-md transition-all cursor-pointer ${
-                      alignment === "left" ? "bg-white text-blue-600 shadow-xs" : "text-gray-600 hover:text-gray-900"
+                      editor?.isActive({ textAlign: "left" }) ? "bg-white text-blue-600 shadow-xs" : "text-gray-600 hover:text-gray-900"
                     }`}
                     title="Align Left"
                   >
@@ -595,9 +739,10 @@ export default function EditWordPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setAlignment("center")}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => editor?.chain().focus().setTextAlign("center").run()}
                     className={`p-1.5 rounded-md transition-all cursor-pointer ${
-                      alignment === "center" ? "bg-white text-blue-600 shadow-xs" : "text-gray-600 hover:text-gray-900"
+                      editor?.isActive({ textAlign: "center" }) ? "bg-white text-blue-600 shadow-xs" : "text-gray-600 hover:text-gray-900"
                     }`}
                     title="Align Center"
                   >
@@ -605,9 +750,10 @@ export default function EditWordPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setAlignment("right")}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => editor?.chain().focus().setTextAlign("right").run()}
                     className={`p-1.5 rounded-md transition-all cursor-pointer ${
-                      alignment === "right" ? "bg-white text-blue-600 shadow-xs" : "text-gray-600 hover:text-gray-900"
+                      editor?.isActive({ textAlign: "right" }) ? "bg-white text-blue-600 shadow-xs" : "text-gray-600 hover:text-gray-900"
                     }`}
                     title="Align Right"
                   >
@@ -615,9 +761,10 @@ export default function EditWordPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setAlignment("justify")}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => editor?.chain().focus().setTextAlign("justify").run()}
                     className={`p-1.5 rounded-md transition-all cursor-pointer ${
-                      alignment === "justify" ? "bg-white text-blue-600 shadow-xs" : "text-gray-600 hover:text-gray-900"
+                      editor?.isActive({ textAlign: "justify" }) ? "bg-white text-blue-600 shadow-xs" : "text-gray-600 hover:text-gray-900"
                     }`}
                     title="Justify"
                   >
@@ -629,16 +776,22 @@ export default function EditWordPage() {
                 <div className="flex items-center bg-gray-100 p-0.5 rounded-lg">
                   <button
                     type="button"
-                    onClick={() => setDocBody((b) => b + "\n• ")}
-                    className="p-1.5 rounded-md text-gray-600 hover:text-blue-600 hover:bg-white transition-all cursor-pointer"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => editor?.chain().focus().toggleBulletList().run()}
+                    className={`p-1.5 rounded-md transition-all cursor-pointer ${
+                      editor?.isActive("bulletList") ? "bg-white text-blue-600 shadow-xs" : "text-gray-600 hover:text-blue-600 hover:bg-white"
+                    }`}
                     title="Bullet list"
                   >
                     <List className="w-3.5 h-3.5" />
                   </button>
                   <button
                     type="button"
-                    onClick={() => setDocBody((b) => b + "\n1. ")}
-                    className="p-1.5 rounded-md text-gray-600 hover:text-blue-600 hover:bg-white transition-all cursor-pointer"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => editor?.chain().focus().toggleOrderedList().run()}
+                    className={`p-1.5 rounded-md transition-all cursor-pointer ${
+                      editor?.isActive("orderedList") ? "bg-white text-blue-600 shadow-xs" : "text-gray-600 hover:text-blue-600 hover:bg-white"
+                    }`}
                     title="Numbered list"
                   >
                     <ListOrdered className="w-3.5 h-3.5" />
@@ -653,7 +806,11 @@ export default function EditWordPage() {
                   <button
                     key={c.value}
                     type="button"
-                    onClick={() => setActiveColor(c.value)}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      setActiveColor(c.value);
+                      editor?.chain().focus().setColor(c.value).run();
+                    }}
                     title={c.name}
                     style={{ backgroundColor: c.value }}
                     className={`w-5 h-5 rounded-full transition-transform cursor-pointer border ${
@@ -668,8 +825,8 @@ export default function EditWordPage() {
           </div>
 
           {/* Realistic Word Page Canvas */}
-          <div className="bg-gray-200/90 rounded-b-2xl border border-gray-200 border-t-0 p-4 sm:p-8 flex flex-col items-center justify-center min-h-[640px] overflow-auto">
-            <div className="w-full max-w-3xl bg-white shadow-2xl rounded-sm p-8 sm:p-14 min-h-[820px] transition-all select-text">
+          <div className="bg-gray-200/90 rounded-b-2xl border border-gray-200 border-t-0 p-2.5 sm:p-8 flex flex-col items-center justify-start min-h-[500px] sm:min-h-[640px] overflow-x-hidden">
+            <div className="w-full max-w-3xl bg-white shadow-2xl rounded-sm p-4 sm:p-14 min-h-[460px] sm:min-h-[820px] transition-all select-text">
               {isLoadingDocument && (
                 <div className="mb-6 p-4 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center gap-2 text-blue-700 text-xs font-semibold">
                   <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
@@ -701,47 +858,17 @@ export default function EditWordPage() {
                 </div>
               )}
 
-              {/* Editable Document Title */}
-              <input
-                type="text"
-                value={docTitle}
-                onChange={(e) => setDocTitle(e.target.value)}
-                className="w-full text-2xl sm:text-3xl font-black text-gray-900 border-b border-transparent hover:border-gray-300 focus:border-blue-500 outline-none pb-1 transition-colors"
-                placeholder="Enter document title..."
-              />
-
-              {/* Optional Subtitle */}
-              {docSubtitle && (
-                <input
-                  type="text"
-                  value={docSubtitle}
-                  onChange={(e) => setDocSubtitle(e.target.value)}
-                  className="w-full text-xs font-semibold text-gray-500 border-b border-transparent hover:border-gray-300 focus:border-blue-500 outline-none pb-1 mt-1 mb-6 transition-colors"
-                  placeholder="Enter document subtitle or author..."
-                />
-              )}
-
-              {/* Editable Document Body */}
-              <textarea
-                value={docBody}
-                onChange={(e) => setDocBody(e.target.value)}
-                rows={16}
-                style={{
-                  color: activeColor,
-                  fontSize: `${fontSize}px`,
-                  textAlign: alignment,
-                  fontWeight: isBold ? "bold" : "normal",
-                  fontStyle: isItalic ? "italic" : "normal",
-                  textDecoration: [
-                    isUnderline ? "underline" : "",
-                    isStrikethrough ? "line-through" : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" "),
+              {/* Editable Rich-Text Document (Title + Body unified in Tiptap) */}
+              <div
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) {
+                    editor?.chain().focus().run();
+                  }
                 }}
-                className="w-full bg-transparent border border-transparent hover:border-gray-200 focus:border-blue-400 rounded-lg p-3 outline-none resize-y leading-relaxed font-sans transition-all"
-                placeholder="Start typing your document text here..."
-              />
+                className="rounded-lg border border-transparent hover:border-gray-200 focus-within:border-blue-300 p-2 transition-colors cursor-text"
+              >
+                <EditorContent editor={editor} />
+              </div>
 
               {/* Document Footer */}
               <div className="border-t border-gray-200 pt-6 mt-12 flex items-center justify-between text-xs text-gray-400">

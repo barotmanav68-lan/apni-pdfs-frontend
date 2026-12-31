@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   compress: true,
   poweredByHeader: false,
+  allowedDevOrigins: ["192.168.1.65", "http://192.168.1.65:3000"],
   experimental: {
     optimizePackageImports: ["lucide-react", "react-icons"],
   },

@@ -134,19 +134,50 @@ export default function MergePdfPage() {
     setMergedBlob(null);
   };
 
-  const handleFilesChosen = (selectedFiles: File[]) => {
+  const formatFileSize = (bytes: number) => {
+    if (bytes < 1024 * 1024) {
+      return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    }
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  };
+
+  const handleFilesChosen = async (selectedFiles: File[]) => {
     if (selectedFiles && selectedFiles.length > 0) {
       const added: MergePdfFile[] = selectedFiles.map((f, i) => ({
         id: `${Date.now()}-${i}-${f.name}`,
         name: f.name,
-        size: `${(f.size / (1024 * 1024)).toFixed(1)} MB`,
-        pageCount: Math.max(1, Math.floor(Math.random() * 6) + 1),
+        size: formatFileSize(f.size),
+        pageCount: 1,
         rawFile: f,
       }));
       setFiles((prev) => [...prev, ...added]);
       setDownloadReady(false);
       setMergedBlob(null);
       setErrorMessage(null);
+
+      // Compute accurate page counts asynchronously via pdf-lib
+      try {
+        const { PDFDocument } = await import("pdf-lib");
+        const counts = await Promise.all(
+          added.map(async (item) => {
+            try {
+              const buf = await item.rawFile.arrayBuffer();
+              const doc = await PDFDocument.load(buf, { ignoreEncryption: true });
+              return doc.getPageCount() || 1;
+            } catch {
+              return 1;
+            }
+          })
+        );
+        setFiles((prev) =>
+          prev.map((f) => {
+            const idx = added.findIndex((a) => a.id === f.id);
+            return idx !== -1 ? { ...f, pageCount: counts[idx] } : f;
+          })
+        );
+      } catch {
+        // Keep fallback 1 page count
+      }
     }
   };
 
@@ -154,6 +185,7 @@ export default function MergePdfPage() {
     if (e.target.files && e.target.files.length > 0) {
       handleFilesChosen(Array.from(e.target.files));
     }
+    e.target.value = "";
   };
 
   const totalPages = files.reduce((acc, f) => acc + f.pageCount, 0);
@@ -166,14 +198,33 @@ export default function MergePdfPage() {
 
     try {
       const rawFiles = files.map((f) => f.rawFile);
-      const resultBlob = await mergePdf(rawFiles);
+      let resultBlob: Blob;
+
+      try {
+        resultBlob = await mergePdf(rawFiles);
+      } catch (backendErr) {
+        console.warn("Backend merge unavailable, merging client-side via pdf-lib:", backendErr);
+        const { PDFDocument } = await import("pdf-lib");
+        const mergedPdf = await PDFDocument.create();
+
+        for (const f of rawFiles) {
+          const bytes = await f.arrayBuffer();
+          const srcDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+          const copiedPages = await mergedPdf.copyPages(srcDoc, srcDoc.getPageIndices());
+          copiedPages.forEach((p) => mergedPdf.addPage(p));
+        }
+
+        const outBytes = await mergedPdf.save();
+        resultBlob = new Blob([new Uint8Array(outBytes)], { type: "application/pdf" });
+      }
+
       setMergedBlob(resultBlob);
       setDownloadReady(true);
     } catch (err: any) {
       console.error("PDF merge failed:", err);
       setErrorMessage(
         err.message ||
-          "Failed to merge PDF files. Please ensure the backend server is running."
+          "Failed to merge PDF files. Please make sure all uploaded files are valid PDFs."
       );
     } finally {
       setIsMerging(false);
@@ -213,7 +264,7 @@ export default function MergePdfPage() {
             colorScheme="pdf"
             buttonText="CHOOSE PDF FILES"
             dropText="or drop multiple PDF files here to begin merging"
-            accept=".pdf"
+            accept=".pdf,application/pdf"
             multiple={true}
             onFilesSelected={handleFilesChosen}
           />
@@ -222,8 +273,8 @@ export default function MergePdfPage() {
 
       {/* Main Merger Workspace (Only shown when files are added) */}
       {files.length > 0 && (
-        <section className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl mb-16">
-          <div className="bg-white rounded-3xl border border-gray-200/90 shadow-sm p-6 sm:p-8">
+        <section className="container mx-auto px-3 sm:px-6 lg:px-8 max-w-5xl mb-16">
+          <div className="bg-white rounded-2xl sm:rounded-3xl border border-gray-200/90 shadow-sm p-4 sm:p-8">
             {/* Top Actions Bar */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-6 border-b border-gray-100 gap-4">
               <div>
@@ -253,13 +304,27 @@ export default function MergePdfPage() {
                   <input
                     type="file"
                     multiple
-                    accept=".pdf"
-                    className="hidden"
+                    accept=".pdf,application/pdf"
+                    className="sr-only"
                     onChange={handleSimulatedUpload}
                   />
                 </label>
               </div>
             </div>
+
+          {/* Error Banner */}
+          {errorMessage && (
+            <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-xl flex items-center justify-between gap-2 text-xs font-semibold text-red-700">
+              <span>{errorMessage}</span>
+              <button
+                type="button"
+                onClick={() => setErrorMessage(null)}
+                className="text-red-500 hover:text-red-700 font-bold cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+          )}
 
           {/* Files List with Reorder Controls */}
           <div className="mt-6 space-y-3">
@@ -267,7 +332,7 @@ export default function MergePdfPage() {
               files.map((file, idx) => (
                 <div
                   key={file.id}
-                  className="flex items-center justify-between p-4 rounded-2xl bg-gray-50/70 border border-gray-200/80 hover:border-[#eddcd8] hover:bg-[#fbf5f3]/30 transition-all"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-gray-50/70 border border-gray-200/80 hover:border-[#eddcd8] hover:bg-[#fbf5f3]/30 transition-all"
                 >
                   {/* Left: Index badge + File Info */}
                   <div className="flex items-center gap-3 sm:gap-4 min-w-0">
@@ -277,24 +342,24 @@ export default function MergePdfPage() {
                     <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-100 flex items-center justify-center text-[#6e3c2e] shrink-0">
                       <FileText className="w-5 h-5 text-[#6e3c2e]" />
                     </div>
-                    <div className="truncate">
+                    <div className="min-w-0 flex-1">
                       <h3 className="text-sm font-bold text-gray-900 truncate">{file.name}</h3>
                       <div className="flex items-center gap-3 text-xs text-gray-500 mt-0.5">
                         <span>{file.size}</span>
                         <span>•</span>
-                        <span className="font-medium text-[#2e8016]">{file.pageCount} pages</span>
+                        <span className="font-medium text-[#2e8016]">{file.pageCount} page{file.pageCount > 1 ? "s" : ""}</span>
                       </div>
                     </div>
                   </div>
 
                   {/* Right: Reorder + Remove Buttons */}
-                  <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                  <div className="flex items-center justify-end gap-2 shrink-0">
                     <button
                       type="button"
                       onClick={() => moveUp(idx)}
                       disabled={idx === 0}
                       aria-label="Move up"
-                      className="p-2 rounded-lg border border-gray-200 bg-white text-gray-600 hover:text-[#6e3c2e] hover:border-[#6e3c2e]/40 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                      className="p-2.5 sm:p-2 rounded-lg border border-gray-200 bg-white text-gray-600 hover:text-[#6e3c2e] hover:border-[#6e3c2e]/40 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
                       title="Move up"
                     >
                       <MoveUp className="w-4 h-4" />
@@ -304,7 +369,7 @@ export default function MergePdfPage() {
                       onClick={() => moveDown(idx)}
                       disabled={idx === files.length - 1}
                       aria-label="Move down"
-                      className="p-2 rounded-lg border border-gray-200 bg-white text-gray-600 hover:text-[#6e3c2e] hover:border-[#6e3c2e]/40 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                      className="p-2.5 sm:p-2 rounded-lg border border-gray-200 bg-white text-gray-600 hover:text-[#6e3c2e] hover:border-[#6e3c2e]/40 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
                       title="Move down"
                     >
                       <MoveDown className="w-4 h-4" />
@@ -313,7 +378,7 @@ export default function MergePdfPage() {
                       type="button"
                       onClick={() => removeFile(file.id)}
                       aria-label="Remove file"
-                      className="p-2 rounded-lg border border-gray-200 bg-white text-red-500 hover:bg-red-50 hover:border-red-200 transition-colors"
+                      className="p-2.5 sm:p-2 rounded-lg border border-gray-200 bg-white text-red-500 hover:bg-red-50 hover:border-red-200 transition-colors cursor-pointer"
                       title="Remove"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -331,8 +396,8 @@ export default function MergePdfPage() {
                   <input
                     type="file"
                     multiple
-                    accept=".pdf"
-                    className="hidden"
+                    accept=".pdf,application/pdf"
+                    className="sr-only"
                     onChange={handleSimulatedUpload}
                   />
                 </label>

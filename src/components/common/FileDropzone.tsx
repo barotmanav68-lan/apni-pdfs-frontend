@@ -246,14 +246,17 @@ export function FileDropzone({
         isDragging ? "scale-[1.01] ring-4 ring-gray-100" : ""
       } ${className}`}
     >
-      {/* Hidden Native File Input */}
+      {/* Hidden Native File Input (sr-only works more reliably than display:none across mobile WebViews) */}
       <input
         ref={fileInputRef}
         type="file"
         accept={accept}
         multiple={multiple}
-        className="hidden"
-        onChange={(e) => handleFiles(e.target.files)}
+        className="sr-only"
+        onChange={(e) => {
+          handleFiles(e.target.files);
+          e.target.value = "";
+        }}
       />
 
       {/* Dashed Inset Border */}
@@ -302,12 +305,12 @@ export function FileDropzone({
         </div>
 
         {/* Split Action Button (CHOOSE FILES | Chevron) */}
-        <div ref={dropdownRef} className="relative inline-flex items-stretch shadow-md hover:shadow-lg rounded-xl transition-all">
+        <div ref={dropdownRef} className="relative inline-flex max-w-full items-stretch shadow-md hover:shadow-lg rounded-xl transition-all">
           {/* Main Select Button */}
           <button
             type="button"
             onClick={openFileBrowser}
-            className={`flex items-center gap-2.5 px-6 sm:px-8 py-3.5 sm:py-4 rounded-l-xl ${colors.btn} font-extrabold text-sm sm:text-base tracking-wide uppercase transition-all cursor-pointer`}
+            className={`flex items-center gap-2 sm:gap-2.5 px-4 sm:px-8 py-3.5 sm:py-4 rounded-l-xl ${colors.btn} font-extrabold text-xs sm:text-base tracking-wide uppercase transition-all cursor-pointer`}
           >
             <FilePlus className="w-5 h-5 text-white" />
             <span>{buttonText}</span>

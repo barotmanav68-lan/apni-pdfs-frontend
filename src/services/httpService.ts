@@ -23,7 +23,12 @@ class HttpService {
   private buildUrl(path: string, params?: Record<string, string | number | boolean | undefined>): string {
     const isAbsolute = path.startsWith("http://") || path.startsWith("https://");
     const cleanPath = path.startsWith("/") ? path : `/${path}`;
-    const url = new URL(isAbsolute ? path : `${this.baseUrl}${cleanPath}`);
+    const rawTarget = isAbsolute ? path : `${this.baseUrl}${cleanPath}`;
+    const fallbackOrigin =
+      typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
+    const url = rawTarget.startsWith("http://") || rawTarget.startsWith("https://")
+      ? new URL(rawTarget)
+      : new URL(rawTarget, fallbackOrigin);
 
     if (params) {
       Object.entries(params).forEach(([key, value]) => {
@@ -183,10 +188,13 @@ class HttpService {
     const a = document.createElement("a");
     a.href = url;
     a.download = filename;
+    a.rel = "noopener";
+    a.style.display = "none";
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    // Keep object URL alive longer so mobile browsers/download managers finish reading it
+    setTimeout(() => URL.revokeObjectURL(url), 15000);
   }
 }
 
